@@ -12,8 +12,8 @@
      Wem man Aufgaben zuweisen kann. "id" nie ändern, Name/Farbe gern.
    ============================================================ */
 window.APP_CONFIG = {
-  supabaseUrl: 'https://DEIN-PROJEKT.supabase.co',
-  supabaseKey: 'DEIN-PUBLISHABLE-KEY',
+  supabaseUrl: 'https://sysbxgsfbxckkpbawqqh.supabase.co',
+  supabaseKey: 'sb_publishable_LnZQ-O4ZbsFTkN2Mva6PLg_gDj3qYR2',
 
   people: [
     { id: 'matthias', name: 'Matthias', color: '#2f6fed' },
