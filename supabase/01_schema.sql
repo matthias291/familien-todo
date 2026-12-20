@@ -58,6 +58,13 @@ alter table public.items      enable row level security;
 -- Ohne Anmeldung: keinerlei Rechte (doppelt abgesichert zusätzlich zu RLS)
 revoke all on public.households, public.members, public.items from anon;
 
+-- Angemeldete dürfen die Tabellen grundsätzlich benutzen – WAS sie sehen,
+-- entscheiden die Regeln (Policies) darunter. Nötig, weil neuere
+-- Supabase-Projekte neuen Tabellen keine Rechte mehr automatisch geben.
+grant usage on schema public to authenticated;
+grant select on public.households, public.members to authenticated;
+grant select, insert, update, delete on public.items to authenticated;
+
 -- Regeln (Policies)
 drop policy if exists "eigene Mitgliedschaft lesen" on public.members;
 create policy "eigene Mitgliedschaft lesen" on public.members

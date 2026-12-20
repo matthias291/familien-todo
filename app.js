@@ -839,7 +839,9 @@ async function boot(user) {
   const { data: m, error } = await sb.from('members').select('household_id').eq('user_id', user.id).maybeSingle();
   if (m) { householdId = m.household_id; store.set(K.hh, householdId); }
   else if (error) householdId = store.get(K.hh);
-  if (!householdId) return showLogin('Dein Konto ist noch keinem Haushalt zugeordnet. Bitte Matthias fragen.');
+  if (!householdId) return showLogin(error
+    ? 'Die Datenbank verweigert den Zugriff (' + (error.message || error.code || 'unbekannter Fehler') + '). Ist 01_schema.sql vollständig ausgeführt?'
+    : 'Dein Konto ist noch keinem Haushalt zugeordnet. Bitte Matthias fragen.');
 
   // 2) sofort aus dem Zwischenspeicher anzeigen, dann frisch laden
   const cached = store.get(K.cache);
