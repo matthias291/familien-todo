@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Sicherheitsrichtlinie: Skripte nur von dieser Seite, Daten nur zu Supabase -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Familien To-dos</title>
+<meta name="theme-color" content="#2f6fed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="To-dos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* ===== Farben & Grundlayout ===== */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#16181c);
+  --side:light-dark(#f4f6f9,#1e2127);
+  --ink:light-dark(#1b1d21,#eef0f3);
+  --muted:light-dark(#7b818c,#8d94a0);
+  --line:light-dark(#eceef2,#2b2f36);
+  --accent:light-dark(#2f6fed,#6c9bff);
+  --soft:light-dark(#e8f0ff,#22324f);
+  --today:light-dark(#e8a400,#ffc53d);
+  --late:light-dark(#d6413b,#ff7a73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="locked">
+
+<!-- ===== 1. Seitenleiste (am Handy: ausklappbares Menü) ===== -->
+<style>
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh;align-content:start}
+nav{background:var(--side);padding:20px 12px 40px;border-right:1px solid var(--line);overflow-y:auto}
+.search{position:relative;margin:0 0 14px}
+.search svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search input{width:100%;height:44px;border:0;border-radius:12px;padding:0 12px 0 38px;font-size:16px;background:light-dark(#e6e9ef,#2a2e35)}
+.search input:focus{outline:2px solid var(--accent)}
+mark{background:light-dark(#fff1b8,#5a4a00);color:inherit;border-radius:3px;padding:0 1px}
+nav .item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:10px;background:none;font-weight:500;text-align:left}
+nav .item.on{background:var(--soft);color:var(--accent);font-weight:700}
+nav .item.sub{padding-left:34px;font-size:15px}
+nav svg{width:20px;height:20px;flex:none}
+nav .label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav .n{margin-left:auto;color:var(--muted);font-size:14px;font-weight:500}
+nav .sec{display:flex;align-items:center;justify-content:space-between;margin:22px 4px 4px 10px;font-size:13px;font-weight:700;color:var(--muted)}
+nav .sec button{width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--accent);font-size:22px;line-height:1}
+.ring{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid var(--accent);background:conic-gradient(var(--accent) var(--p),transparent 0)}
+.dot{width:16px;height:16px;flex:none;border-radius:5px;background:var(--accent);opacity:.85}
+.top{display:none}
+@media(max-width:700px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  nav{padding-top:calc(20px + env(safe-area-inset-top));position:fixed;inset:0 auto 0 0;width:min(300px,85vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #0003}
+  nav.open{transform:none}
+  .shade{position:fixed;inset:0;background:#0004;z-index:19;display:none}
+  .shade.open{display:block}
+  .top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+  .top button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
+  .top svg{width:24px;height:24px}
+  .top span{font-weight:700}
+}
+</style>
+<div class="app">
+<nav id="nav">
+  <form id="searchForm" class="search" role="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Schnellsuche" aria-label="Schnellsuche" autocomplete="off">
+  </form>
+  <div id="navList"></div>
+  <button class="item logout" id="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span class="label">Abmelden</span></button>
+</nav>
+<div class="shade" id="shade"></div>
+
+<!-- ===== 2. Hauptbereich ===== -->
+<style>
+.top{grid-column:1/-1}
+main{padding:clamp(20px,4vw,36px) clamp(16px,5vw,56px) 60px;max-width:780px;width:100%}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+h1{display:flex;align-items:flex-start;gap:12px;font-size:clamp(28px,7vw,44px);line-height:1.08;margin:0 0 6px;font-weight:800;overflow-wrap:break-word;hyphens:auto}
+h1 svg,h1 .ring,h1 .dot,h1 .who{width:.8em;height:.8em;flex:none;margin-top:.14em}
+h1 .ring{border-width:3px}
+/* Aktionen (•••) oben rechts */
+.acts{position:relative}
+.actBtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--side);color:var(--muted);font-size:18px;letter-spacing:1px;display:grid;place-items:center}
+.actBtn[aria-expanded=true]{background:var(--soft);color:var(--accent)}
+.actMenu{position:absolute;right:0;top:50px;min-width:210px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0004;padding:6px;z-index:12;display:none}
+.actMenu.open{display:block}
+.actMenu button{white-space:nowrap;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;font-weight:600;text-align:left}
+.actMenu button:hover{background:var(--side)}
+.actMenu button[hidden]{display:none}
+.actMenu svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.allDone{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;margin:0 0 20px;border-radius:14px;background:var(--soft)}
+.allDone b{flex:1;min-width:12em}
+.allDone button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700}
+.card.closed b{color:var(--muted)}
+.edit{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:none;font-size:14px;font-weight:700;color:var(--muted)}
+#sub{color:var(--muted);margin:0 0 20px}
+#sub button{border:0;background:none;padding:0;color:var(--accent);font-weight:700}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:-8px 0 22px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.when{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:26px;align-items:center}
+.when button,.when label{min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--line);background:none;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.when .on{border-color:var(--accent);color:var(--accent);background:var(--soft);font-weight:700}
+.when input{border:0;background:none;font-size:16px;width:9.5em}
+.who{width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center;flex:none}
+h1 .who{font-size:.4em}
+.when .who{width:20px;height:20px;font-size:11px}
+h2{font-size:15px;margin:24px 0 4px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--line);padding-bottom:6px}
+h2.today{color:var(--today)}h2.late{color:var(--late)}
+</style>
+<div class="top"><button id="menu" aria-label="Menü öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span style="flex:1">Familien To-dos</span><button id="searchBtn" aria-label="Suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+<main>
+  <div class="banner" id="dueBanner" hidden></div>
+  <div class="head">
+    <h1 id="title"></h1>
+    <div class="acts" id="acts" hidden>
+      <button class="actBtn" id="actBtn" aria-label="Aktionen" aria-expanded="false">•••</button>
+      <div class="actMenu" id="actMenu">
+        <button id="finishBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span>Abschließen</span></button>
+        <button id="editBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg><span>Bearbeiten</span></button>
+      </div>
+    </div>
+  </div>
+  <p id="sub"></p>
+  <div class="bar" id="bar" hidden><i></i></div>
+
+  <div id="list"></div>
+  <div id="projects"></div>
+
+  <!-- ===== 3. Liste & Projektkarten ===== -->
+  <style>
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--muted);background:none;flex:none;display:grid;place-items:center;padding:0}
+  .chk svg{width:14px;height:14px;opacity:0}
+  li.done .chk{background:var(--accent);border-color:var(--accent)}
+  li.done .chk svg{opacity:1}
+  li .t{flex:1;font-size:17px;overflow-wrap:anywhere;line-height:1.3}
+  li .t small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+  li.done .t b{text-decoration:line-through;color:var(--muted);font-weight:400}
+  li .t b{font-weight:400}
+  .date{font-size:13px;color:var(--muted);padding:4px 6px;border-radius:8px;white-space:nowrap}
+  .date.today{color:var(--today);font-weight:700}.date.late{color:var(--late);font-weight:700}
+  /* Datum: unsichtbares Kalenderfeld liegt genau über dem Datumstext.
+     overflow:hidden verhindert, dass es am iPhone breiter wird und die ••• verdeckt */
+  .dp{position:relative;overflow:hidden;flex:none;border-radius:8px}
+  .dp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-width:0;max-width:100%;cursor:pointer;-webkit-appearance:none;appearance:none}
+  /* Erinnerungen */
+  .rep{width:12px;height:12px;vertical-align:-1px;margin-right:3px}
+  .repRow{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .repRow[hidden]{display:none}
+  .box .repRow input{width:5em;flex:none}
+  .bell{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+  li.due{background:light-dark(#fff1e0,#3b2812);box-shadow:inset 4px 0 var(--late);border-radius:10px;padding-inline:12px 4px;border-bottom-color:transparent;margin-bottom:4px}
+  li.due .date{color:var(--late);font-weight:800}
+  .snooze{display:block;margin-top:6px;min-height:32px;padding:0 10px;border-radius:16px;border:1.5px solid var(--late);background:none;color:var(--late);font-size:13px;font-weight:700;flex:none}
+  .banner{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:0 0 22px;border-radius:14px;background:var(--late);color:#fff}
+  .banner[hidden]{display:none}
+  .banner svg{width:24px;height:24px;flex:none}
+  .banner div{flex:1;line-height:1.35}
+  .banner small{display:block;opacity:.9;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .banner button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:var(--late);font-weight:800;flex:none}
+  nav .n.alarm{color:#fff;background:var(--late);border-radius:10px;padding:0 7px;font-weight:700}
+  .more{position:relative;z-index:1;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:20px;flex:none;letter-spacing:1px}
+  .empty{color:var(--muted);padding:30px 0;text-align:center}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+  .card{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg)}
+  .card:hover{border-color:var(--accent)}
+  .card b{display:flex;align-items:center;gap:8px;font-size:17px}
+  .card span{color:var(--muted);font-size:14px}
+  .card .bar{margin:0}
+  .newp{border-style:dashed;color:var(--accent);font-weight:700;justify-content:center;align-items:center;min-height:90px}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:22px;color:var(--muted);font-size:14px;gap:10px;flex-wrap:wrap}
+  .foot button{min-height:40px;border:0;background:none;color:var(--accent);font-weight:700}
+  </style>
+  <div class="foot">
+    <span id="status">Lade …</span>
+    <button id="clearDone" hidden>Erledigte löschen</button>
+  </div>
+</main>
+</div>
+
+<!-- ===== 4. Plus-Button mit Menü ===== -->
+<style>
+main{padding-bottom:130px}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--accent);color:#fff;box-shadow:0 8px 24px #2f6fed59;z-index:16;display:grid;place-items:center}
+.fab svg{width:28px;height:28px;transition:transform .2s}
+.fab.open svg{transform:rotate(45deg)}
+.fabshade{position:fixed;inset:0;background:#0004;z-index:14;display:none}
+.fabmenu{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(max(24px,env(safe-area-inset-bottom)) + 72px);width:min(360px,calc(100vw - 40px));background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 60px #0005;padding:8px;z-index:15;display:none}
+.fabshade.open,.fabmenu.open{display:block}
+.fabmenu button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 12px;width:100%;text-align:left;border:0;background:none;padding:12px;border-radius:14px}
+.fabmenu button:hover{background:var(--side)}
+.fabmenu svg,.fabmenu .ring,.fabmenu .dot{width:24px;height:24px;grid-row:span 2;align-self:start;margin-top:2px}
+.fabmenu b{font-size:18px}
+.fabmenu small{color:var(--muted);font-size:14px;line-height:1.35}
+</style>
+<div class="fabshade" id="fabShade"></div>
+<div class="fabmenu" id="fabMenu" role="menu">
+  <button data-make="task" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg><b>Neue Aufgabe</b><small>Hier hinzufügen, wo du gerade bist</small></button>
+  <button data-make="project" role="menuitem"><span class="ring" style="--p:30%"></span><b>Neues Projekt</b><small>Ein großes Thema, Schritt für Schritt erledigt</small></button>
+  <button data-make="area" role="menuitem"><span class="dot" style="width:24px;height:24px;border-radius:7px"></span><b>Neuer Bereich</b><small>Für Alltägliches wie Familie, Arbeit oder Zuhause</small></button>
+</div>
+<button class="fab" id="fab" aria-label="Neu anlegen" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<!-- ===== 5. Dialog (Neue Aufgabe, Bearbeiten, Löschen) ===== -->
+<style>
+.dlg{position:fixed;inset:0;background:#0006;display:none;place-items:center;padding:16px;z-index:30;overflow-y:auto;overscroll-behavior:contain}
+.dlg.open{display:grid}
+.dlg.sheet{place-items:start center;padding-top:max(16px,env(safe-area-inset-top))}
+.box textarea{width:100%;min-height:76px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);resize:vertical}
+.box .big{font-size:19px;font-weight:700;height:52px}
+.box .when{margin:0}
+.box .when input{height:auto;border:0;padding:0;width:9.5em}
+.box{background:var(--bg);border-radius:18px;padding:22px;width:min(440px,100%);box-shadow:0 20px 60px #0004}
+.box h3{margin:0 0 14px;font-size:22px}
+.box label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin:12px 0 4px}
+.box input,.box select{width:100%;height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg)}
+.box p{margin:0 0 6px}
+.btns{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+.btns button{min-height:44px;padding:0 16px;border-radius:10px;border:0;font-weight:700;background:var(--side)}
+.btns .ok{background:var(--accent);color:#fff;margin-left:auto}
+.btns .bad{background:none;color:var(--late);padding:0 6px}
+</style>
+<div class="dlg" id="dlg"><form class="box" id="dlgBox"></form></div>
+
+<!-- ===== 6. Anmeldung ===== -->
+<style>
+.login{display:none;position:fixed;inset:0;z-index:50;background:var(--accent);color:#fff;place-items:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top))}
+body.locked .login{display:grid}
+body.locked .app,body.locked .fab{visibility:hidden}
+.login form{width:min(380px,100%)}
+.login img{width:72px;height:72px;border-radius:18px;margin-bottom:18px;box-shadow:0 8px 24px #0003}
+.login h1{font-size:34px;margin:0 0 6px;color:#fff;display:block}
+.login p{margin:0 0 22px;opacity:.9}
+.login label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+.login input{width:100%;height:52px;border:0;border-radius:12px;padding:0 14px;font-size:17px;background:#fff;color:#1b1d21}
+.login button{width:100%;height:52px;margin-top:22px;border:0;border-radius:12px;background:#1b1d21;color:#fff;font-size:17px;font-weight:800}
+.login button:disabled{opacity:.6}
+#loginMsg{min-height:1.5em;margin:14px 0 0;font-weight:600}
+nav .logout{margin-top:28px;color:var(--muted)}
+</style>
+<div class="login" id="login">
+  <form id="loginForm">
+    <img src="icons/icon-192.png" alt="">
+    <h1>Familien To-dos</h1>
+    <p>Bitte melde dich an.</p>
+    <label for="loginEmail">E-Mail</label>
+    <input id="loginEmail" type="email" autocomplete="username" required>
+    <label for="loginPw">Passwort</label>
+    <input id="loginPw" type="password" autocomplete="current-password" required>
+    <button id="loginBtn">Anmelden</button>
+    <p id="loginMsg" role="status"></p>
+  </form>
+</div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
